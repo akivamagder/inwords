@@ -3,39 +3,49 @@
 {% block meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 {% block style %}
   main { max-width: 46rem; }
-  .ui, button, textarea, input { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
-  textarea, input[type=text], input[type=number] {
+  .ui, button, input, select, .ui textarea { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  textarea, input[type=text], input[type=number], input[type=datetime-local], select {
     width:100%; box-sizing:border-box; background:transparent; color:var(--fg);
-    border:1px solid var(--line); border-radius:6px; padding:0.75rem; font-size:1rem; line-height:1.5; }
-  textarea { min-height:9rem; resize:vertical; }
-  button { background:var(--fg); color:var(--bg); border:0; border-radius:6px; padding:0.6rem 1.1rem;
-           font-size:0.95rem; cursor:pointer; }
+    border:1px solid var(--line); border-radius:6px; padding:0.65rem 0.75rem; font-size:1rem; line-height:1.5; }
+  textarea { resize:vertical; }
+  #idea { min-height:8rem; }
+  button { background:var(--fg); color:var(--bg); border:0; border-radius:6px; padding:0.55rem 1rem;
+           font-size:0.92rem; cursor:pointer; }
   button.ghost { background:transparent; color:var(--fg); border:1px solid var(--line); }
   button.danger { background:transparent; color:#b4483a; border:1px solid var(--line); }
+  button.link { background:none; border:0; padding:0; color:var(--muted); text-decoration:underline; }
   button:disabled { opacity:0.5; cursor:wait; }
   .row { display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap; margin-top:0.75rem; }
+  .row > .grow { flex:1; min-width:10rem; }
   .msg { font-size:0.9rem; color:var(--muted); }
   .msg.err { color:#b4483a; }
+  .panel { border:1px solid var(--line); border-radius:10px; padding:1.25rem; margin-top:2rem; }
+  .panel h3 { font-weight:400; font-size:1.2rem; margin:0 0 0.25rem; font-family:Georgia, serif; }
   .tabs { display:flex; gap:1.25rem; margin:3rem 0 0.5rem; }
   .tabs a { text-decoration:none; color:var(--muted); cursor:pointer; }
   .tabs a.on { color:var(--fg); border-bottom:1px solid var(--fg); }
-  .card { border-top:1px solid var(--line); padding:1.5rem 0; }
-  .badge { display:inline-block; font-size:0.72rem; letter-spacing:0.15em; text-transform:uppercase;
-           padding:0.15rem 0.5rem; border-radius:999px; border:1px solid var(--line); color:var(--muted); }
+  .card { border-top:1px solid var(--line); padding:1.75rem 0; }
+  .badge { display:inline-block; font-size:0.72rem; letter-spacing:0.12em; text-transform:uppercase;
+           padding:0.15rem 0.55rem; border-radius:999px; border:1px solid var(--line); color:var(--muted); }
   .badge.live { color:#2f7a4a; border-color:#2f7a4a; }
-  .toggle { display:flex; align-items:center; gap:0.5rem; font-size:0.95rem; cursor:pointer; }
-  .toggle input { width:1.1rem; height:1.1rem; }
-  details { margin-top:0.5rem; }
-  summary { cursor:pointer; color:var(--muted); font-size:0.9rem; }
-  .body p { margin:0.6rem 0; }
-  .edit label { display:block; margin:0.75rem 0 0.25rem; font-size:0.85rem; color:var(--muted); }
-  .raw { white-space:pre-wrap; color:var(--muted); font-size:0.9rem; }
+  .badge.scheduled { color:#9a6b1f; border-color:#9a6b1f; }
+  .source { font-size:0.85rem; color:var(--muted); }
+  .reading { font-family: Georgia, "Times New Roman", serif; font-size:1.08rem; }
+  .reading p { margin:0.8rem 0; }
+  .reading .pause { text-align:center; color:var(--muted); letter-spacing:0.5em; }
+  .edit label, .pub label.title { display:block; margin:0.9rem 0 0.3rem; font-size:0.85rem; color:var(--muted); }
+  .edit .t { font-family:Georgia, serif; font-size:1.5rem; }
+  .edit .b { font-family:Georgia, serif; font-size:1.05rem; line-height:1.7; min-height:16rem; }
+  .pub { background:color-mix(in srgb, var(--line) 35%, transparent); border-radius:8px; padding:1rem; margin-top:1rem; }
+  .pub .opt { display:flex; align-items:center; gap:0.5rem; margin:0.35rem 0; cursor:pointer; }
+  .pub input[type=datetime-local] { width:auto; margin-left:1.6rem; }
 {% endblock %}
 {% block content %}
   <h1>Meditation drafts</h1>
-  <p class="label">Private. Only meditations you switch on appear on the site.</p>
+  <p class="label">Private. Nothing here appears on the site until you publish or schedule it.</p>
 
-  <section class="ui">
+  <section class="ui panel">
+    <h3>A new idea</h3>
     <textarea id="idea" placeholder="Type a meditation idea, as rough as you like…"></textarea>
     <div class="row">
       <button id="go">Format &amp; save as draft</button>
@@ -43,114 +53,248 @@
     </div>
   </section>
 
+  <section class="ui panel">
+    <h3>From the book</h3>
+    <p id="bookinfo" class="msg">Loading…</p>
+    <div class="row">
+      <input id="pdf" type="file" accept="application/pdf" class="grow">
+      <button id="upload" class="ghost">Upload PDF</button>
+    </div>
+    <div id="suggestbox" hidden>
+      <div class="row">
+        <input id="focus" type="text" class="grow" placeholder="Optional: a chapter or theme to focus on">
+        <select id="count" style="width:auto">
+          <option value="1">1</option><option value="2">2</option><option value="3" selected>3</option>
+          <option value="5">5</option><option value="8">8</option>
+        </select>
+        <button id="suggest">Suggest meditations</button>
+      </div>
+      <p class="msg">Claude reads the whole book and picks passages it hasn't used yet. Each suggestion is saved as a draft, labeled with its section. This can take a minute or two.</p>
+    </div>
+    <p id="bookstatus" class="msg"></p>
+  </section>
+
   <nav class="tabs ui">
-    <a data-f="all" class="on">All</a><a data-f="draft">Drafts</a><a data-f="live">Live</a>
+    <a data-f="all" class="on">All</a><a data-f="draft">Drafts</a><a data-f="scheduled">Scheduled</a><a data-f="live">Live</a>
   </nav>
-  <section id="list" class="ui"></section>
+  <section id="list"></section>
 {% endblock %}
 {% block script %}
 <script>
-const H = {"Content-Type": "application/json", "X-Requested-With": "inwords-admin"};
+const XH = {"X-Requested-With": "inwords-admin"};
+const H = {...XH, "Content-Type": "application/json"};
 let items = [], filter = "all";
+const editing = new Set(), expanded = new Set(), pubOpen = new Set();
 
 function el(tag, attrs = {}, ...kids) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
+    if (v === false || v == null) continue;
     if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
     else if (k === "class") e.className = v;
-    else e.setAttribute(k, v);
+    else if (k === "value") e.value = v;
+    else e.setAttribute(k, v === true ? "" : v);
   }
-  for (const k of kids) if (k != null) e.append(k);
+  for (const k of kids) if (k != null && k !== false) e.append(k);
   return e;
 }
 
-async function api(method, path, body) {
-  const r = await fetch("/admin/api/meditations" + path, {method, headers: H, body: body && JSON.stringify(body)});
+async function req(method, url, body, headers = H) {
+  const r = await fetch(url, {method, headers, body});
   if (r.status === 204) return null;
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(data.error || `Request failed (${r.status})`);
   return data;
 }
+const api = (method, path, body) => req(method, "/admin/api/meditations" + path, body && JSON.stringify(body));
+
+function fmtWhen(iso) {
+  return new Date(iso).toLocaleString(undefined, {weekday: "short", month: "short", day: "numeric",
+                                                  hour: "numeric", minute: "2-digit"});
+}
+function toLocalInput(iso) {  // ISO -> value for <input type=datetime-local> in the browser's time zone
+  const d = iso ? new Date(iso) : new Date(Date.now() + 864e5);
+  if (!iso) d.setHours(9, 0, 0, 0);
+  const p = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+const isPause = p => ["(pause)", "pause", "…", "..."].includes(p.trim().toLowerCase());
 
 async function load() { items = await api("GET", ""); render(); }
 
 function render() {
   const list = document.getElementById("list");
   list.replaceChildren();
-  const shown = items.filter(m => filter === "all" || (filter === "live") === m.published);
-  if (!shown.length) list.append(el("p", {class: "msg"}, filter === "live" ? "Nothing is live yet." : "No meditations yet."));
-  for (const m of shown) list.append(card(m));
-}
-
-function card(m) {
-  const msg = el("span", {class: "msg"});
-  const toggle = el("input", {type: "checkbox"});
-  toggle.checked = m.published;
-  toggle.addEventListener("change", async () => {
-    toggle.disabled = true;
-    try { replace(await api("PATCH", "/" + m.id, {published: toggle.checked})); }
-    catch (e) { toggle.checked = !toggle.checked; msg.textContent = e.message; msg.className = "msg err"; }
-    toggle.disabled = false;
-  });
-
-  const title = el("input", {type: "text", value: m.title});
-  const summary = el("input", {type: "text", value: m.summary});
-  const mins = el("input", {type: "number", min: 1, max: 60, value: m.duration_minutes});
-  const body = el("textarea", {rows: 12});
-  body.value = m.body.join("\n\n");
-
-  return el("div", {class: "card"},
-    el("div", {class: "row", style: "justify-content:space-between;margin:0"},
-      el("span", {class: "badge" + (m.published ? " live" : "")}, m.published ? "Live" : "Draft"),
-      el("label", {class: "toggle"}, toggle, "Show on website")),
-    el("h2", {style: "margin-top:0.75rem"}, m.title),
-    el("div", {class: "msg"}, `${m.duration_minutes} min · ${m.summary}`),
-    m.published ? el("a", {href: "/meditations/" + m.slug, target: "_blank", class: "msg"}, "View on site ↗") : null,
-    el("details", {}, el("summary", {}, "Read"),
-      el("div", {class: "body"}, ...m.body.map(p => el("p", {}, p))),
-      el("p", {class: "raw"}, "Your original idea: " + m.raw_idea)),
-    el("details", {class: "edit"}, el("summary", {}, "Edit"),
-      el("label", {}, "Title"), title,
-      el("label", {}, "Summary"), summary,
-      el("label", {}, "Minutes"), mins,
-      el("label", {}, "Text (blank line between paragraphs)"), body,
-      el("div", {class: "row"},
-        el("button", {onclick: async (ev) => {
-          ev.target.disabled = true;
-          try {
-            replace(await api("PATCH", "/" + m.id, {
-              title: title.value, summary: summary.value, duration_minutes: parseInt(mins.value, 10) || m.duration_minutes,
-              body: body.value.split(/\n\s*\n/)}));
-          } catch (e) { msg.textContent = e.message; msg.className = "msg err"; ev.target.disabled = false; }
-        }}, "Save changes"),
-        el("button", {class: "danger", onclick: async () => {
-          if (!confirm(`Delete “${m.title}”? This can't be undone.`)) return;
-          try { await api("DELETE", "/" + m.id); items = items.filter(x => x.id !== m.id); render(); }
-          catch (e) { msg.textContent = e.message; msg.className = "msg err"; }
-        }}, "Delete"))),
-    msg);
+  const shown = items.filter(m => filter === "all" || m.status === filter);
+  if (!shown.length) list.append(el("p", {class: "msg ui"}, {
+    all: "No meditations yet.", draft: "No drafts.", scheduled: "Nothing scheduled.", live: "Nothing is live yet."}[filter]));
+  for (const m of shown) list.append(editing.has(m.id) ? editCard(m) : card(m));
 }
 
 function replace(m) { items = items.map(x => x.id === m.id ? m : x); render(); }
 
-document.querySelectorAll(".tabs a").forEach(a => a.addEventListener("click", () => {
-  document.querySelectorAll(".tabs a").forEach(b => b.classList.toggle("on", b === a));
-  filter = a.dataset.f; render();
-}));
+function badge(m) {
+  if (m.status === "live") return el("span", {class: "badge live"}, "Live");
+  if (m.status === "scheduled") return el("span", {class: "badge scheduled"}, "Goes live " + fmtWhen(m.published_at));
+  return el("span", {class: "badge"}, "Draft");
+}
+
+function card(m) {
+  const msg = el("p", {class: "msg ui"});
+  const fail = e => { msg.textContent = e.message; msg.className = "msg err ui"; };
+  const open = expanded.has(m.id);
+  const paras = open ? m.body : m.body.slice(0, 2);
+
+  return el("article", {class: "card"},
+    el("div", {class: "row ui", style: "margin:0;justify-content:space-between"},
+      badge(m),
+      m.source === "book" ? el("span", {class: "source"}, "From the book · " + m.source_section) : null),
+    el("h2", {style: "margin-top:0.75rem"}, m.title),
+    el("div", {class: "msg ui"}, `${m.duration_minutes} min` + (m.summary ? ` · ${m.summary}` : "")),
+    el("div", {class: "reading"}, ...paras.map(p => isPause(p) ? el("p", {class: "pause"}, "· · ·") : el("p", {}, p))),
+    m.body.length > 2 ? el("button", {class: "link ui", onclick: () => {
+      open ? expanded.delete(m.id) : expanded.add(m.id); render(); }}, open ? "Show less" : `Read all (${m.body.length} paragraphs)`) : null,
+    m.source === "idea" && open ? el("p", {class: "msg ui"}, "Your original idea: " + m.raw_idea) : null,
+    el("div", {class: "row ui"},
+      el("button", {class: "ghost", onclick: () => { editing.add(m.id); render(); }}, "Edit"),
+      el("button", {class: "ghost", onclick: () => { pubOpen.has(m.id) ? pubOpen.delete(m.id) : pubOpen.add(m.id); render(); }},
+         m.status === "draft" ? "Publish or schedule…" : "Change publishing…"),
+      m.status === "live" ? el("a", {href: "/meditations/" + m.slug, target: "_blank", class: "msg"}, "View on site ↗") : null,
+      el("span", {class: "grow"}),
+      el("button", {class: "danger", onclick: async (ev) => {
+        // Two clicks to delete (no pop-up dialogs): the first click asks, the second deletes.
+        if (!ev.target.dataset.armed) {
+          ev.target.dataset.armed = "1"; ev.target.textContent = "Click again to delete for good";
+          setTimeout(() => { ev.target.textContent = "Delete"; delete ev.target.dataset.armed; }, 4000);
+          return;
+        }
+        try { await api("DELETE", "/" + m.id); items = items.filter(x => x.id !== m.id); render(); } catch (e) { fail(e); }
+      }}, "Delete")),
+    pubOpen.has(m.id) ? publishBox(m, fail) : null,
+    msg);
+}
+
+function publishBox(m, fail) {
+  const name = "pub" + m.id;
+  const radio = (val, label, extra) => {
+    const r = el("input", {type: "radio", name, value: val});
+    r.checked = (m.status === val) || (val === "draft" && !["live", "scheduled"].includes(m.status));
+    return el("label", {class: "opt"}, r, label, extra || null);
+  };
+  const when = el("input", {type: "datetime-local", value: toLocalInput(m.status === "scheduled" ? m.published_at : null)});
+  const box = el("div", {class: "pub ui"},
+    el("label", {class: "title"}, "When should this appear on the website?"),
+    radio("draft", "Keep as a draft (hidden)"),
+    radio("live", "Publish now"),
+    radio("scheduled", "Schedule for"),
+    when,
+    el("div", {class: "row"},
+      el("button", {onclick: async (ev) => {
+        const status = box.querySelector(`input[name=${name}]:checked`).value;
+        const body = {status};
+        if (status === "scheduled") {
+          if (!when.value) return fail(new Error("Pick a date and time."));
+          const at = new Date(when.value);
+          if (at <= new Date()) return fail(new Error("That time has already passed. Choose a later one, or Publish now."));
+          body.publish_at = at.toISOString();
+        }
+        ev.target.disabled = true;
+        try { pubOpen.delete(m.id); replace(await api("PATCH", "/" + m.id, body)); }
+        catch (e) { fail(e); ev.target.disabled = false; }
+      }}, "Save"),
+      el("button", {class: "ghost", onclick: () => { pubOpen.delete(m.id); render(); }}, "Cancel")));
+  when.addEventListener("focus", () => box.querySelector(`input[value=scheduled]`).checked = true);
+  return box;
+}
+
+function editCard(m) {
+  const msg = el("p", {class: "msg ui"});
+  const title = el("input", {type: "text", class: "t", value: m.title});
+  const summary = el("input", {type: "text", value: m.summary});
+  const mins = el("input", {type: "number", min: 1, max: 60, value: m.duration_minutes, style: "width:6rem"});
+  const body = el("textarea", {class: "b"});
+  body.value = m.body.join("\n\n");
+  const grow = () => { body.style.height = "auto"; body.style.height = body.scrollHeight + 4 + "px"; };
+  body.addEventListener("input", grow);
+  requestAnimationFrame(grow);
+
+  return el("article", {class: "card edit"},
+    el("div", {class: "row ui", style: "margin:0;justify-content:space-between"}, badge(m),
+      m.source === "book" ? el("span", {class: "source"}, "From the book · " + m.source_section) : null),
+    el("label", {class: "ui"}, "Title"), title,
+    el("label", {class: "ui"}, "One-line summary"), summary,
+    el("label", {class: "ui"}, "Minutes"), mins,
+    el("label", {class: "ui"}, "Text: leave a blank line between paragraphs, and write (pause) on its own line for a silence"), body,
+    el("div", {class: "row ui"},
+      el("button", {onclick: async (ev) => {
+        ev.target.disabled = true;
+        try {
+          const saved = await api("PATCH", "/" + m.id, {
+            title: title.value, summary: summary.value,
+            duration_minutes: parseInt(mins.value, 10) || m.duration_minutes,
+            body: body.value.split(/\n\s*\n/)});
+          editing.delete(m.id); expanded.add(m.id); replace(saved);
+        } catch (e) { msg.textContent = e.message; msg.className = "msg err ui"; ev.target.disabled = false; }
+      }}, "Save changes"),
+      el("button", {class: "ghost", onclick: () => { editing.delete(m.id); render(); }}, "Cancel"),
+      m.status === "live" ? el("span", {class: "msg"}, "It's live, so changes show on the site as soon as you save.") : null),
+    msg);
+}
+
+function setTab(f) {
+  filter = f;
+  document.querySelectorAll(".tabs a").forEach(b => b.classList.toggle("on", b.dataset.f === f));
+  render();
+}
+document.querySelectorAll(".tabs a").forEach(a => a.addEventListener("click", () => setTab(a.dataset.f)));
 
 document.getElementById("go").addEventListener("click", async (ev) => {
   const idea = document.getElementById("idea"), status = document.getElementById("status");
   if (!idea.value.trim()) { status.textContent = "Type an idea first."; status.className = "msg err"; return; }
-  ev.target.disabled = true; status.className = "msg"; status.textContent = "Claude is shaping it… (this can take a little while)";
+  ev.target.disabled = true; status.className = "msg"; status.textContent = "Claude is shaping it…";
   try {
     const m = await api("POST", "", {idea: idea.value});
     items.unshift(m); idea.value = ""; status.textContent = `Saved “${m.title}” as a draft.`;
-    filter = "all"; document.querySelectorAll(".tabs a").forEach(b => b.classList.toggle("on", b.dataset.f === "all"));
-    render();
+    expanded.add(m.id); setTab("all");
   } catch (e) { status.textContent = e.message; status.className = "msg err"; }
   ev.target.disabled = false;
 });
 
+// ---- book ----
+function showBook(data) {
+  const info = document.getElementById("bookinfo");
+  const b = data.book;
+  if (!b) { info.textContent = "Upload the book's PDF and Claude will suggest short meditations from its sections."; return; }
+  info.textContent = `Using “${b.filename}” (${b.pages} pages), uploaded ${fmtWhen(b.uploaded_at)}. ` +
+    (data.sections_used.length ? `${data.sections_used.length} section(s) already have meditations. ` : "") +
+    "Upload again to replace it.";
+  document.getElementById("suggestbox").hidden = false;
+}
+const bookStatus = (t, err) => { const s = document.getElementById("bookstatus"); s.textContent = t; s.className = err ? "msg err" : "msg"; };
+
+document.getElementById("upload").addEventListener("click", async (ev) => {
+  const file = document.getElementById("pdf").files[0];
+  if (!file) return bookStatus("Choose the PDF first.", true);
+  const fd = new FormData(); fd.append("pdf", file);
+  ev.target.disabled = true; bookStatus("Reading the PDF…");
+  try { showBook(await req("POST", "/admin/api/book", fd, XH)); bookStatus("Book saved."); }
+  catch (e) { bookStatus(e.message, true); }
+  ev.target.disabled = false;
+});
+
+document.getElementById("suggest").addEventListener("click", async (ev) => {
+  ev.target.disabled = true; bookStatus("Claude is reading the book and writing suggestions… (a minute or two)");
+  try {
+    const made = await req("POST", "/admin/api/book/suggest", JSON.stringify({
+      count: parseInt(document.getElementById("count").value, 10), focus: document.getElementById("focus").value}));
+    items = [...made, ...items]; made.forEach(m => expanded.add(m.id));
+    bookStatus(`Added ${made.length} suggestion(s) as drafts below.`); setTab("draft");
+    showBook(await req("GET", "/admin/api/book"));
+  } catch (e) { bookStatus(e.message, true); }
+  ev.target.disabled = false;
+});
+
 load().catch(e => { document.getElementById("list").textContent = e.message; });
+req("GET", "/admin/api/book").then(showBook).catch(e => bookStatus(e.message, true));
 </script>
 {% endblock %}

@@ -11,11 +11,12 @@ from functools import wraps
 from flask import Flask, Response, abort, g, jsonify, render_template, request
 from werkzeug.security import check_password_hash
 
+import book
 import db
-from formatter import FormatError, format_meditation
+from formatter import FormatError, format_meditation, suggest_from_book
 
 app = Flask(__name__)
-app.config["MAX_CONTENT_LENGTH"] = 64 * 1024
+app.config["MAX_CONTENT_LENGTH"] = 60 * 1024 * 1024  # room for the book PDF
 
 ADMIN_USER = os.environ.get("ADMIN_USER", "akiva")
 ADMIN_PASSWORD_HASH = os.environ.get("ADMIN_PASSWORD_HASH", "")
@@ -109,6 +110,46 @@ def api_create():
     return jsonify(db.create(conn(), raw, formatted)), 201
 
 
+@app.get("/admin/api/book")
+@admin_required
+def api_book_info():
+    return jsonify(book=book.info(), sections_used=db.book_sections_used(conn()))
+
+
+@app.post("/admin/api/book")
+@admin_required
+def api_book_upload():
+    f = request.files.get("pdf")
+    if f is None or not f.filename:
+        return jsonify(error="Choose a PDF first."), 400
+    try:
+        meta = book.save_pdf(f.filename, f.read(), db.now_iso())
+    except book.BookError as e:
+        return jsonify(error=str(e)), 400
+    return jsonify(book=meta, sections_used=db.book_sections_used(conn()))
+
+
+@app.post("/admin/api/book/suggest")
+@admin_required
+def api_book_suggest():
+    text = book.text()
+    if not text:
+        return jsonify(error="Upload the book PDF first."), 400
+    data = request.get_json(silent=True) or {}
+    count = data.get("count") if isinstance(data.get("count"), int) else 3
+    count = max(1, min(8, count))
+    focus = str(data.get("focus") or "").strip()[:500]
+    try:
+        suggestions = suggest_from_book(text, count, focus, db.book_sections_used(conn()))
+    except FormatError as e:
+        return jsonify(error=str(e)), 502
+    created = []
+    for s in suggestions:
+        raw = f"From the book: {s['section']}. {s['source_note']}".strip()
+        created.append(db.create(conn(), raw, s["meditation"], source="book", source_section=s["section"]))
+    return jsonify(created), 201
+
+
 @app.patch("/admin/api/meditations/<int:mid>")
 @admin_required
 def api_update(mid):
@@ -127,8 +168,18 @@ def api_update(mid):
         if body:
             fields["body"] = body
     m = db.update(conn(), mid, fields)
-    if isinstance(data.get("published"), bool):
-        m = db.set_published(conn(), mid, data["published"])
+    # status: "draft" | "live" (now) | "scheduled" (needs publish_at, an ISO time with timezone)
+    status = data.get("status")
+    if status == "draft":
+        m = db.set_draft(conn(), mid)
+    elif status == "live":
+        m = db.set_live(conn(), mid)
+    elif status == "scheduled":
+        try:
+            at = db.to_utc_iso(str(data.get("publish_at") or ""))
+        except ValueError:
+            return jsonify(error="Pick a date and time to schedule it."), 400
+        m = db.set_live(conn(), mid, at)
     return jsonify(m)
 
 

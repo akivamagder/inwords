@@ -53,7 +53,7 @@ User=www-data
 Group=www-data
 WorkingDirectory=$DIR/app
 EnvironmentFile=$ENV_FILE
-ExecStart=$VENV/bin/gunicorn --workers 2 --timeout 180 --bind 127.0.0.1:8001 app:app
+ExecStart=$VENV/bin/gunicorn --workers 2 --threads 4 --timeout 600 --bind 127.0.0.1:8001 app:app
 Restart=always
 
 [Install]
@@ -87,7 +87,8 @@ proxy_pass http://127.0.0.1:8001;
 proxy_set_header Host $host;
 proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
 proxy_set_header X-Forwarded-Proto $scheme;
-proxy_read_timeout 180s;
+proxy_read_timeout 600s;
+client_max_body_size 60m;
 PROXY
 ln -sf /etc/nginx/sites-available/inwords /etc/nginx/sites-enabled/inwords
 rm -f /etc/nginx/sites-enabled/default
