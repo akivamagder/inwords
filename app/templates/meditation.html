@@ -5,8 +5,8 @@
   <p style="margin-top:2.5rem"><a class="label" href="/meditations/">← Meditations</a></p>
   <h1 style="margin-top:1rem">{{ m.title }}</h1>
   <p class="label">{{ m.duration_minutes }} min</p>
-  {% if m.summary %}<p><em>{{ m.summary }}</em></p>{% endif %}
-  <article>
+  {% if m.summary %}<p style="color:var(--soft)">{{ m.summary }}</p>{% endif %}
+  <article class="public">
     {% for p in m.body %}
       {% if p|lower in ["(pause)", "pause", "…", "..."] %}<p class="pause">· · ·</p>
       {% else %}<p>{{ p }}</p>{% endif %}

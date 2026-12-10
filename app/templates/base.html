@@ -5,25 +5,40 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}meditations — inwords{% endblock %}</title>
 {% block meta %}{% endblock %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
-  :root { color-scheme: light dark; --bg:#faf8f4; --fg:#1f1d1a; --muted:#8a8378; --line:#e6e1d8; --accent:#6b5f4b; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#161513; --fg:#f1ede6; --muted:#8f897f; --line:#2c2a26; --accent:#c9bca5; } }
-  html, body { margin:0; background:var(--bg); color:var(--fg); }
-  body { font-family: Georgia, "Times New Roman", serif; line-height:1.7; padding:3rem 1.5rem 5rem; }
-  main { max-width: 40rem; margin: 0 auto; }
-  a { color: inherit; }
-  .brand { font-size:1.1rem; letter-spacing:0.02em; text-decoration:none; }
-  .label { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size:0.78rem;
-           letter-spacing:0.2em; text-transform:uppercase; color:var(--muted); }
-  h1 { font-weight:400; font-size:clamp(2rem, 6vw, 3rem); line-height:1.2; margin:2.5rem 0 0.5rem; }
-  h2 { font-weight:400; font-size:1.5rem; margin:0 0 0.25rem; }
-  .pause { text-align:center; color:var(--muted); letter-spacing:0.5em; }
+  /* Same palette and type as the inwords site */
+  :root {
+    color-scheme: light;
+    --white:#fdfdfb; --mist:#f3f5f2; --dawn:#fbf3ea; --sky:#eef3f4;
+    --ink:#2e3a3d; --soft:#5f6d6e; --dim:#8c9899; --sage:#6f8a7c; --sage-d:#56705f; --glow:#e8b98a;
+    --line:rgba(46,58,61,.12);
+    --serif:"Cormorant Garamond",Georgia,serif; --sans:Inter,system-ui,sans-serif;
+    /* names the older templates use */
+    --bg:var(--white); --fg:var(--ink); --muted:var(--dim); --accent:var(--sage-d);
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; }
+  body { background:linear-gradient(180deg, var(--dawn) 0, var(--white) 420px, var(--white) 70%, var(--sky) 100%) fixed;
+         color:var(--ink); font:300 17px/1.7 var(--sans); padding:2rem 1.5rem 5rem; }
+  main { max-width:42rem; margin:0 auto; }
+  a { color:inherit; }
+  .brand { font:400 1.9rem/1 var(--serif); text-decoration:none; color:var(--ink); letter-spacing:0.01em; }
+  .brand i { color:var(--glow); font-weight:300; }
+  .label { font:300 0.75rem/1.6 var(--sans); letter-spacing:0.32em; text-transform:uppercase; color:var(--sage-d); }
+  h1 { font:300 clamp(2.6rem, 7vw, 4rem)/1.05 var(--serif); margin:3rem 0 0.75rem; color:var(--ink); }
+  h1 em { color:var(--sage-d); }
+  h2 { font:400 1.85rem/1.15 var(--serif); margin:0 0 0.35rem; color:var(--ink); }
+  .reading, article.public { font:400 1.3rem/1.65 var(--serif); color:var(--ink); }
+  .pause { text-align:center; color:var(--glow); letter-spacing:0.6em; }
   {% block style %}{% endblock %}
 </style>
 </head>
 <body>
 <main>
-  <a class="brand" href="/">inwords</a>
+  <a class="brand" href="/"><i>in</i>words</a>
   {% block content %}{% endblock %}
 </main>
 {% block script %}{% endblock %}
