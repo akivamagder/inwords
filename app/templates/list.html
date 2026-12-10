@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block meta %}<meta name="description" content="Guided meditations from inwords.">{% endblock %}
+{% block style %}
+  ul { list-style:none; padding:0; margin:2.5rem 0 0; }
+  li { padding:1.5rem 0; border-top:1px solid var(--line); }
+  li a { text-decoration:none; }
+  li p { margin:0.25rem 0 0; color:var(--muted); }
+{% endblock %}
+{% block content %}
+  <h1>Meditations</h1>
+  {% if meditations %}
+  <ul>
+    {% for m in meditations %}
+    <li>
+      <a href="/meditations/{{ m.slug }}"><h2>{{ m.title }}</h2></a>
+      <span class="label">{{ m.duration_minutes }} min</span>
+      {% if m.summary %}<p>{{ m.summary }}</p>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="label">Coming soon</p>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}Meditation drafts — inwords{% endblock %}
+{% block meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block style %}
+  main { max-width: 46rem; }
+  .ui, button, textarea, input { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  textarea, input[type=text], input[type=number] {
+    width:100%; box-sizing:border-box; background:transparent; color:var(--fg);
+    border:1px solid var(--line); border-radius:6px; padding:0.75rem; font-size:1rem; line-height:1.5; }
+  textarea { min-height:9rem; resize:vertical; }
+  button { background:var(--fg); color:var(--bg); border:0; border-radius:6px; padding:0.6rem 1.1rem;
+           font-size:0.95rem; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--fg); border:1px solid var(--line); }
+  button.danger { background:transparent; color:#b4483a; border:1px solid var(--line); }
+  button:disabled { opacity:0.5; cursor:wait; }
+  .row { display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap; margin-top:0.75rem; }
+  .msg { font-size:0.9rem; color:var(--muted); }
+  .msg.err { color:#b4483a; }
+  .tabs { display:flex; gap:1.25rem; margin:3rem 0 0.5rem; }
+  .tabs a { text-decoration:none; color:var(--muted); cursor:pointer; }
+  .tabs a.on { color:var(--fg); border-bottom:1px solid var(--fg); }
+  .card { border-top:1px solid var(--line); padding:1.5rem 0; }
+  .badge { display:inline-block; font-size:0.72rem; letter-spacing:0.15em; text-transform:uppercase;
+           padding:0.15rem 0.5rem; border-radius:999px; border:1px solid var(--line); color:var(--muted); }
+  .badge.live { color:#2f7a4a; border-color:#2f7a4a; }
+  .toggle { display:flex; align-items:center; gap:0.5rem; font-size:0.95rem; cursor:pointer; }
+  .toggle input { width:1.1rem; height:1.1rem; }
+  details { margin-top:0.5rem; }
+  summary { cursor:pointer; color:var(--muted); font-size:0.9rem; }
+  .body p { margin:0.6rem 0; }
+  .edit label { display:block; margin:0.75rem 0 0.25rem; font-size:0.85rem; color:var(--muted); }
+  .raw { white-space:pre-wrap; color:var(--muted); font-size:0.9rem; }
+{% endblock %}
+{% block content %}
+  <h1>Meditation drafts</h1>
+  <p class="label">Private. Only meditations you switch on appear on the site.</p>
+
+  <section class="ui">
+    <textarea id="idea" placeholder="Type a meditation idea, as rough as you like…"></textarea>
+    <div class="row">
+      <button id="go">Format &amp; save as draft</button>
+      <span id="status" class="msg"></span>
+    </div>
+  </section>
+
+  <nav class="tabs ui">
+    <a data-f="all" class="on">All</a><a data-f="draft">Drafts</a><a data-f="live">Live</a>
+  </nav>
+  <section id="list" class="ui"></section>
+{% endblock %}
+{% block script %}
+<script>
+const H = {"Content-Type": "application/json", "X-Requested-With": "inwords-admin"};
+let items = [], filter = "all";
+
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "class") e.className = v;
+    else e.setAttribute(k, v);
+  }
+  for (const k of kids) if (k != null) e.append(k);
+  return e;
+}
+
+async function api(method, path, body) {
+  const r = await fetch("/admin/api/meditations" + path, {method, headers: H, body: body && JSON.stringify(body)});
+  if (r.status === 204) return null;
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || `Request failed (${r.status})`);
+  return data;
+}
+
+async function load() { items = await api("GET", ""); render(); }
+
+function render() {
+  const list = document.getElementById("list");
+  list.replaceChildren();
+  const shown = items.filter(m => filter === "all" || (filter === "live") === m.published);
+  if (!shown.length) list.append(el("p", {class: "msg"}, filter === "live" ? "Nothing is live yet." : "No meditations yet."));
+  for (const m of shown) list.append(card(m));
+}
+
+function card(m) {
+  const msg = el("span", {class: "msg"});
+  const toggle = el("input", {type: "checkbox"});
+  toggle.checked = m.published;
+  toggle.addEventListener("change", async () => {
+    toggle.disabled = true;
+    try { replace(await api("PATCH", "/" + m.id, {published: toggle.checked})); }
+    catch (e) { toggle.checked = !toggle.checked; msg.textContent = e.message; msg.className = "msg err"; }
+    toggle.disabled = false;
+  });
+
+  const title = el("input", {type: "text", value: m.title});
+  const summary = el("input", {type: "text", value: m.summary});
+  const mins = el("input", {type: "number", min: 1, max: 60, value: m.duration_minutes});
+  const body = el("textarea", {rows: 12});
+  body.value = m.body.join("\n\n");
+
+  return el("div", {class: "card"},
+    el("div", {class: "row", style: "justify-content:space-between;margin:0"},
+      el("span", {class: "badge" + (m.published ? " live" : "")}, m.published ? "Live" : "Draft"),
+      el("label", {class: "toggle"}, toggle, "Show on website")),
+    el("h2", {style: "margin-top:0.75rem"}, m.title),
+    el("div", {class: "msg"}, `${m.duration_minutes} min · ${m.summary}`),
+    m.published ? el("a", {href: "/meditations/" + m.slug, target: "_blank", class: "msg"}, "View on site ↗") : null,
+    el("details", {}, el("summary", {}, "Read"),
+      el("div", {class: "body"}, ...m.body.map(p => el("p", {}, p))),
+      el("p", {class: "raw"}, "Your original idea: " + m.raw_idea)),
+    el("details", {class: "edit"}, el("summary", {}, "Edit"),
+      el("label", {}, "Title"), title,
+      el("label", {}, "Summary"), summary,
+      el("label", {}, "Minutes"), mins,
+      el("label", {}, "Text (blank line between paragraphs)"), body,
+      el("div", {class: "row"},
+        el("button", {onclick: async (ev) => {
+          ev.target.disabled = true;
+          try {
+            replace(await api("PATCH", "/" + m.id, {
+              title: title.value, summary: summary.value, duration_minutes: parseInt(mins.value, 10) || m.duration_minutes,
+              body: body.value.split(/\n\s*\n/)}));
+          } catch (e) { msg.textContent = e.message; msg.className = "msg err"; ev.target.disabled = false; }
+        }}, "Save changes"),
+        el("button", {class: "danger", onclick: async () => {
+          if (!confirm(`Delete “${m.title}”? This can't be undone.`)) return;
+          try { await api("DELETE", "/" + m.id); items = items.filter(x => x.id !== m.id); render(); }
+          catch (e) { msg.textContent = e.message; msg.className = "msg err"; }
+        }}, "Delete"))),
+    msg);
+}
+
+function replace(m) { items = items.map(x => x.id === m.id ? m : x); render(); }
+
+document.querySelectorAll(".tabs a").forEach(a => a.addEventListener("click", () => {
+  document.querySelectorAll(".tabs a").forEach(b => b.classList.toggle("on", b === a));
+  filter = a.dataset.f; render();
+}));
+
+document.getElementById("go").addEventListener("click", async (ev) => {
+  const idea = document.getElementById("idea"), status = document.getElementById("status");
+  if (!idea.value.trim()) { status.textContent = "Type an idea first."; status.className = "msg err"; return; }
+  ev.target.disabled = true; status.className = "msg"; status.textContent = "Claude is shaping it… (this can take a little while)";
+  try {
+    const m = await api("POST", "", {idea: idea.value});
+    items.unshift(m); idea.value = ""; status.textContent = `Saved “${m.title}” as a draft.`;
+    filter = "all"; document.querySelectorAll(".tabs a").forEach(b => b.classList.toggle("on", b.dataset.f === "all"));
+    render();
+  } catch (e) { status.textContent = e.message; status.className = "msg err"; }
+  ev.target.disabled = false;
+});
+
+load().catch(e => { document.getElementById("list").textContent = e.message; });
+</script>
+{% endblock %}
